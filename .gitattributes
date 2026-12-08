@@ -1,0 +1,2 @@
+# Bundled guides are compared with upstream byte for byte, so never convert their line endings.
+skills/design-router/vendor/** -text

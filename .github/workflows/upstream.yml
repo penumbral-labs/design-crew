@@ -1,0 +1,79 @@
+name: Upstream update
+
+# Once a week, copy what each upstream repository holds now and open a draft pull request with the difference.
+# Nothing reaches main until a person reads that pull request and merges it.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update bundled guides
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Copy what upstream holds now
+        id: sync
+        run: |
+          if ! python3 tools/sync.py update --report "$RUNNER_TEMP/report.md"; then
+            echo "refused=true" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -f "$RUNNER_TEMP/report.md" ]; then
+            cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Open or refresh the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add --all skills/design-router/vendor
+          if git diff --cached --quiet; then
+            echo "The bundled guides match upstream."
+            exit 0
+          fi
+          if git fetch --quiet origin upstream-update 2>/dev/null &&
+            git diff --cached --quiet FETCH_HEAD -- skills/design-router/vendor; then
+            echo "The upstream-update branch already holds this update."
+            exit 0
+          fi
+          {
+            echo "The upstream repositories changed files that this repository bundles. The diff is their change, copied as it is."
+            echo
+            echo "Mark this pull request ready for review to run the checks. Merging it publishes the update."
+            echo
+            head -c 8000 "$RUNNER_TEMP/report.md"
+            echo
+            echo "The full notes are in the summary of $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --quiet --force-create upstream-update
+          git commit --quiet --message "chore(vendor): update bundled guides"
+          git push --quiet --force origin upstream-update
+          number=$(gh pr list --head upstream-update --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file "$RUNNER_TEMP/body.md"
+            # Back to draft: this push started no workflows, and marking it ready again runs them on the new commit.
+            gh pr ready "$number" --undo || true
+          else
+            gh pr create --draft --base main --head upstream-update \
+              --title "chore(vendor): update bundled guides" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+      - name: Fail when a source was refused
+        if: steps.sync.outputs.refused == 'true'
+        run: |
+          echo "::error::A source was refused and left as it was. The run summary says why."
+          exit 1
