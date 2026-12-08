@@ -1,7 +1,8 @@
 name: Upstream update
 
-# Once a week, copy what each upstream repository holds now and open a draft pull request with the difference.
-# Nothing reaches main until a person reads that pull request and merges it.
+# Once a week, copy what each upstream repository holds now. When a bundled guide changed, push the copy to the
+# upstream-update branch and open an issue that links to it. The organization does not let Actions open pull
+# requests, so a person opens that one, and nothing reaches main until they merge it.
 
 on:
   schedule:
@@ -10,7 +11,7 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
+  issues: write
 
 concurrency:
   group: upstream-update
@@ -34,7 +35,7 @@ jobs:
             cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Open or refresh the pull request
+      - name: Push the update and open an issue
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -48,29 +49,31 @@ jobs:
             echo "The upstream-update branch already holds this update."
             exit 0
           fi
+          title="Bundled guides changed upstream"
           {
-            echo "The upstream repositories changed files that this repository bundles. The diff is their change, copied as it is."
+            echo "The upstream repositories changed files that this repository bundles. The \`upstream-update\` branch holds their change, copied as it is."
             echo
-            echo "Mark this pull request ready for review to run the checks. Merging it publishes the update."
+            echo "Open the pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...upstream-update?expand=1"
             echo
             head -c 8000 "$RUNNER_TEMP/report.md"
             echo
             echo "The full notes are in the summary of $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           } > "$RUNNER_TEMP/body.md"
+          number=$(gh issue list --state open --json number,title \
+            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -z "$number" ]; then
+            url=$(gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md")
+            number="${url##*/}"
+          else
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+            gh issue comment "$number" --body "Upstream changed again. The branch and the notes above are updated."
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --quiet --force-create upstream-update
-          git commit --quiet --message "chore(vendor): update bundled guides"
+          # A pull request opened from this one commit starts with this message, so merging it closes the issue.
+          git commit --quiet --message "chore(vendor): update bundled guides" --message "Closes #$number"
           git push --quiet --force origin upstream-update
-          number=$(gh pr list --head upstream-update --state open --json number --jq '.[0].number // empty')
-          if [ -n "$number" ]; then
-            gh pr edit "$number" --body-file "$RUNNER_TEMP/body.md"
-            # Back to draft: this push started no workflows, and marking it ready again runs them on the new commit.
-            gh pr ready "$number" --undo || true
-          else
-            gh pr create --draft --base main --head upstream-update \
-              --title "chore(vendor): update bundled guides" --body-file "$RUNNER_TEMP/body.md"
-          fi
 
       - name: Fail when a source was refused
         if: steps.sync.outputs.refused == 'true'

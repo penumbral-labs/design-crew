@@ -9,7 +9,7 @@ name: PR title (Conventional Commits)
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types: [opened, edited, reopened, synchronize]
 
 permissions:
   pull-requests: read # action needs this to inspect the PR title

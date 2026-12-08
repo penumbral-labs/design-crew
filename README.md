@@ -12,8 +12,9 @@ others that read a folder with a `SKILL.md` in it.
   every task, and several claim the same request. Here the agent sees one skill, and a table inside it picks the guide.
 - **Text only.** The skill folder holds Markdown, license files and one JSON file. It has no scripts, hooks or
   binaries, and nothing in it contacts a server.
-- **Updates you can read.** A weekly job opens a pull request when an upstream guide changes. The diff is the
-  upstream author's change, and nothing reaches `main` until someone merges it.
+- **Updates you can read.** When an upstream guide changes, a weekly job pushes the change to a branch and opens an
+  issue that links to it. The diff is the upstream author's change, and nothing reaches `main` until someone opens
+  that pull request and merges it.
 
 ## Install
 
@@ -72,8 +73,8 @@ python3 tools/sync.py verify --upstream  # also refetch the recorded commits and
 `update` refuses a whole source, and leaves the last good copy in place, when a bundled guide holds anything but plain
 `.md` and `.txt` files: a script, a binary, a symbolic link, an executable file, a second `SKILL.md`, or text with
 invisible characters. For the text it accepts, it lists the added lines that install or download something, touch an
-agent's configuration or touch credentials, and any host linked for the first time. The weekly pull request opens
-with that list.
+agent's configuration or touch credentials, and any host linked for the first time. The weekly issue opens with that
+list.
 
 CI runs `verify --upstream` on every pull request, so a bundled guide always matches what the repository named in
 `sources.json` holds at the recorded commit.
