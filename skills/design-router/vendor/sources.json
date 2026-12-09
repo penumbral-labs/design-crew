@@ -1,0 +1,79 @@
+{
+  "sources": [
+    {
+      "id": "jakubkrehel",
+      "repo": "https://github.com/jakubkrehel/skills",
+      "branch": "main",
+      "license": "LICENSE",
+      "ignore": [
+        "agents/openai.yaml"
+      ],
+      "guides": {
+        "better-interface": "skills/better-interface",
+        "interface-review": "skills/interface-review",
+        "better-accessibility": "skills/better-accessibility",
+        "better-layout": "skills/better-layout",
+        "better-writing": "skills/better-writing",
+        "better-typography": "skills/better-typography",
+        "better-colors": "skills/better-colors",
+        "better-ui": "skills/better-ui",
+        "better-motion": "skills/better-motion",
+        "state-machine": "skills/state-machine",
+        "break": "skills/break",
+        "variant": "skills/variant"
+      },
+      "commit": "102958398bc713f27ac352d84c0d3efce0544e95",
+      "sha256": "aaff1fdc83a2b922e77d686d30d5d8c0578b7900203e58443a0ee178b3492279"
+    },
+    {
+      "id": "emilkowalski",
+      "repo": "https://github.com/emilkowalski/skills",
+      "branch": "main",
+      "license": "LICENSE",
+      "guides": {
+        "emil-design-eng": "skills/emil-design-eng",
+        "choreograph": "skills/choreograph",
+        "apple-design": "skills/apple-design",
+        "remove-animations": "skills/remove-animations",
+        "mobile-native": "skills/mobile-native",
+        "gestures": "skills/gestures",
+        "learn-taste": "skills/learn-taste"
+      },
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "sha256": "3b5b017effef762004eaca414b3a44609234f0a63d061f2c22d0dd4b7d22833d"
+    },
+    {
+      "id": "ibelick",
+      "repo": "https://github.com/ibelick/skills",
+      "branch": "main",
+      "license": "LICENSE",
+      "guides": {
+        "create-design-md": "skills/create-design-md"
+      },
+      "commit": "aa3806d9817883d1c9d7a0a31d14d22d2da06571",
+      "sha256": "c0747d0af664f8ce316ead5f276cd0be3e0b7fe5855b1756822998bb662763a3"
+    },
+    {
+      "id": "vercel-labs",
+      "repo": "https://github.com/vercel-labs/web-interface-guidelines",
+      "branch": "main",
+      "license": "LICENSE",
+      "guides": {
+        "web-interface-guidelines": "command.md"
+      },
+      "commit": "434b7f91364665f2f733b310ec54809bf8f37937",
+      "sha256": "70b3f420582d1c3be147a78a852a751d18304f58c59aeba38a7e89b8393da8e2"
+    },
+    {
+      "id": "anthropics",
+      "repo": "https://github.com/anthropics/skills",
+      "branch": "main",
+      "license": "skills/frontend-design/LICENSE.txt",
+      "guides": {
+        "frontend-design": "skills/frontend-design"
+      },
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "sha256": "779740bc4b6734d956f9b42b2b9c3b4188c8c207b30dcc16e1e5ccefe517c66d"
+    }
+  ]
+}

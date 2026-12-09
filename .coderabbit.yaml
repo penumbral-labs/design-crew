@@ -1,0 +1,14 @@
+# Use the organization settings (review profile, auto-approval) for anything not set here.
+inheritance: true
+reviews:
+  # Keep CodeRabbit's summary in its own comment. By default it goes on the end of the pull request description, and
+  # a squash merge makes the description the commit message.
+  high_level_summary_in_walkthrough: true
+  auto_review:
+    auto_pause_after_reviewed_commits: 0
+  # The bundled guides are other people's text, copied unchanged. CI checks them against upstream.
+  # sources.json, which says where they come from, stays in review.
+  path_filters:
+    - "!skills/design-router/vendor/**/*.md"
+    - "!skills/design-router/vendor/**/*.txt"
+    - "!skills/design-router/vendor/*/LICENSE"

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "design-crew",
+  "description": "One skill, design-router, that reads a project's DESIGN.md and routes interface work to bundled design guides. Plain Markdown.",
+  "repository": "https://github.com/penumbral-labs/design-crew",
+  "license": "MIT AND Apache-2.0"
+}
