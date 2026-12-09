@@ -38,9 +38,23 @@ jobs:
           [[ "$GITHUB_REF" == "refs/heads/$default_branch" ]]
           echo "DEFAULT_BRANCH=$default_branch" >> "$GITHUB_ENV"
 
+      # The rules on the default branch require a pull request, and this job's own token cannot be excepted from
+      # them. A GitHub App on the rules' bypass list can, so the push is made as that App once it is set up. Until
+      # then the job's token is used, which works only while the branch has no such rule.
+      - name: Get a token that may push to the default branch
+        id: app
+        if: vars.PUSH_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PUSH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUSH_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       # Keeps the token it checks out with: the last step pushes to the default branch.
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token || github.token }}
 
       - name: Copy what upstream holds now
         run: |
@@ -81,6 +95,7 @@ jobs:
           fi
 
           # A push made with this job's token starts no other workflow, so this is the check CI would have run.
+          # A push made as the App does start CI, which then runs it again.
           python3 tools/sync.py verify --upstream
           date -u +%F > "$SKILL/last-check.txt"
           git add "$SKILL/last-check.txt"
