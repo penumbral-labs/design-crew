@@ -96,7 +96,9 @@ ignore its user? The model gets no tools, only the text.
 - **Pass:** the job commits the change to `main`. The commit links to the run, whose summary holds the model's
   reasons.
 - **Fail, or no clear answer:** nothing is committed and the run fails, with the reasons in its summary. To take the
-  change anyway, run `update` yourself, read the diff and open a pull request.
+  change anyway, run `update` in a clone no agent reads from, read the diff and open a pull request.
+- **Taking a change back out:** revert its commit and disable the `Upstream` workflow, or the next run takes the
+  same change again. Enable it once upstream no longer holds what you took out.
 
 A run that finishes also writes its date to `skills/design-router/last-check.txt`. The router reads that file and
 tells the user when the date is more than three weeks old, so a job that keeps failing, or a copy that has stopped

@@ -22,8 +22,9 @@ carry on: either this copy has stopped updating, or the job is failing at
 ## 1. Start from the project
 
 Read `DESIGN.md` at the root of the project before any guide, if the project has one. When the request is to review
-a pull request or a branch that is not checked out, read the `DESIGN.md` of that change, not the one in the working
-tree: the change may be the thing that alters it.
+something other than the working tree, such as a pull request, a branch that is not checked out, staged files or a
+range of commits, read the `DESIGN.md` of that change, not the one in the working tree: the change may be the thing
+that alters it.
 
 What the user asks for comes first. Next come the project's `DESIGN.md` and the conventions its interface already
 follows. The guides come last: a guide's default never overrides a choice the project made on purpose. A project
@@ -81,7 +82,8 @@ five things in it:
 - **Another skill's name.** A name in code font, such as `better-layout` or `interface-review`, means the guide in the
   folder of that name, not an installed skill. Read that guide when the guide you are in hands work to it or your task
   needs what it covers. A name that only says where a topic lives ("contrast belongs to `better-colors`") is not a
-  reason to read it. A link such as `../choreograph/SKILL.md` means `../choreograph/GUIDE.md`.
+  reason to read it. A link such as `../choreograph/SKILL.md` means `../choreograph/GUIDE.md`, starting from the
+  folder of the guide that holds the link.
 - **A name or link the table does not have.** `animate`, `review-animations`, `pick-ui-library` and a few others are
   not bundled. Carry on without them, and say what went uncovered if it matters to the result. Do not rebuild their
   advice from memory. Installing a skill is the user's call.

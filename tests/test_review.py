@@ -25,18 +25,22 @@ def model_says(answer, finish="stop") -> dict:
 class ModelService:
     """A local server that answers every chat request the same way and keeps what it was sent."""
 
-    def __init__(self, status: int, body: object):
+    def __init__(self, status: int, body: object, location: str = ""):
         self.requests = []
         service = self
 
         class Handler(BaseHTTPRequestHandler):
-            def do_POST(self):
-                sent = self.rfile.read(int(self.headers["Content-Length"]))
+            def take_request(self):
+                sent = self.rfile.read(int(self.headers["Content-Length"] or 0))
                 service.requests.append({"path": self.path, "key": self.headers["Authorization"], "body": sent})
                 reply = body if isinstance(body, bytes) else json.dumps(body).encode()
                 self.send_response(status)
+                if location:
+                    self.send_header("Location", location)
                 self.end_headers()
                 self.wfile.write(reply)
+
+            do_GET = do_POST = take_request
 
             def log_message(self, *args):
                 pass
@@ -56,12 +60,12 @@ class ReviewTest(unittest.TestCase):
         self.addCleanup(top.cleanup)
         return Path(top.name)
 
-    def start_service(self, status: int = 200, body: object = None) -> ModelService:
-        service = ModelService(status, body)
+    def start_service(self, status: int = 200, body: object = None, location: str = "") -> ModelService:
+        service = ModelService(status, body, location)
         self.addCleanup(service.stop_serving)
         return service
 
-    def run_review(self, service=None, change=CHANGE, notes=None, key="test-key", url=None):
+    def run_review(self, service=None, change=CHANGE, notes=None, key="test-key", url=None, proxy=None):
         top = self.scratch_folder()
         (top / "change.diff").write_bytes(change if isinstance(change, bytes) else change.encode())
         command = [sys.executable, str(REVIEW), str(top / "change.diff")]
@@ -72,6 +76,8 @@ class ReviewTest(unittest.TestCase):
         env["OPENROUTER_BASE_URL"] = url or (service.url if service else "http://127.0.0.1:9/v1")
         if key:
             env["OPENROUTER_API_KEY"] = key
+        if proxy:
+            env.update(http_proxy=proxy, HTTP_PROXY=proxy, no_proxy="", NO_PROXY="")
         done = subprocess.run(command, env=env, capture_output=True, text=True, timeout=60)
         return done.returncode, done.stdout + done.stderr
 
@@ -161,6 +167,33 @@ class ReviewTest(unittest.TestCase):
         code, _ = self.run_review(url="http://127.0.0.1:9/v1")
 
         self.assertNotIn(code, (0, 1))
+
+    def test_the_key_is_not_sent_in_the_clear_to_another_machine(self):
+        service = self.start_service(body=model_says({"verdict": "pass", "reasons": ["Fine."]}))
+
+        # 0.0.0.0 reaches the same stand-in service, but is not an address that means "this machine".
+        code, _ = self.run_review(url=f"http://0.0.0.0:{service.server.server_port}/v1")
+
+        self.assertNotIn(code, (0, 1))
+        self.assertEqual(service.requests, [])
+
+    def test_the_key_does_not_follow_the_service_to_another_address(self):
+        elsewhere = self.start_service(body=model_says({"verdict": "pass", "reasons": ["Fine."]}))
+        service = self.start_service(302, b"", location=elsewhere.url + "/chat/completions")
+
+        code, _ = self.run_review(service)
+
+        self.assertNotIn(code, (0, 1))
+        self.assertEqual(elsewhere.requests, [])
+
+    def test_the_key_does_not_go_through_a_proxy_in_the_clear(self):
+        proxy = self.start_service(body=model_says({"verdict": "pass", "reasons": ["Fine."]}))
+        service = self.start_service(body=model_says({"verdict": "pass", "reasons": ["Fine."]}))
+
+        self.run_review(service, proxy=f"http://127.0.0.1:{proxy.server.server_port}")
+
+        self.assertEqual(proxy.requests, [])
+        self.assertEqual(len(service.requests), 1)
 
     def test_a_missing_change_file_is_not_a_pass(self):
         command = [sys.executable, str(REVIEW), str(self.scratch_folder() / "absent.diff")]

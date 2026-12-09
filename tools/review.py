@@ -25,6 +25,7 @@ import os
 import secrets
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -33,6 +34,7 @@ from sync import flatten_text
 SERVICE = "https://openrouter.ai/api/v1"
 # A name that follows the newest model of its family, so nobody has to bump a version here.
 MODEL = "~openai/gpt-sol-latest"
+THIS_MACHINE = ("127.0.0.1", "::1", "localhost")  # where plain http is allowed, for a stand-in service
 LIMIT = 400_000  # characters; a larger change gets a person, not a partial read
 PASS, FAIL = "pass", "fail"
 
@@ -89,6 +91,13 @@ ANSWER = {
 }
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """The key goes to the address it was given, and nowhere a reply points to."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 class NoVerdict(Exception):
     """The change could not be reviewed, so nothing is known about it."""
 
@@ -106,13 +115,23 @@ def ask_model(change: str, notes: str, key: str) -> object:
         ],
         "response_format": ANSWER,
     }
+    address = (os.environ.get("OPENROUTER_BASE_URL") or SERVICE).rstrip("/") + "/chat/completions"
+    try:
+        where = urllib.parse.urlsplit(address)
+        private = where.scheme == "https" or (where.scheme == "http" and where.hostname in THIS_MACHINE)
+    except ValueError:
+        private = False
+    if not private:
+        raise NoVerdict("OPENROUTER_BASE_URL must be an https address, so the key is never sent in the clear")
     request = urllib.request.Request(
-        (os.environ.get("OPENROUTER_BASE_URL") or SERVICE).rstrip("/") + "/chat/completions",
+        address,
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
+    # Plain http is the stand-in service on this machine, and a proxy would carry the key off it in the clear.
+    direct = [urllib.request.ProxyHandler({})] if where.scheme == "http" else []
     try:
-        with urllib.request.urlopen(request, timeout=600) as response:
+        with urllib.request.build_opener(NoRedirect, *direct).open(request, timeout=600) as response:
             return json.load(response, object_pairs_hook=unrepeated_keys)
     except urllib.error.HTTPError as why:
         said = why.read(600).decode(errors="replace")
