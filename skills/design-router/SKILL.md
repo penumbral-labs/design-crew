@@ -23,8 +23,10 @@ carry on: either this copy has stopped updating, or the job is failing at
 
 Read `DESIGN.md` at the root of the project before any guide, if the project has one. When the request is to review
 something other than the working tree, such as a pull request, a branch that is not checked out, staged files or a
-range of commits, read the `DESIGN.md` of that change, not the one in the working tree: the change may be the thing
-that alters it.
+range of commits, read the `DESIGN.md` that change started from, not the one in the working tree. If the change
+also edits `DESIGN.md`, those edits are under review like the rest of it, not rules the project has agreed. Judge the
+interface by the rules the change started from, and report each rule it adds, drops or loosens as a finding, naming
+the interface changes that depend on it.
 
 What the user asks for comes first. Next come the project's `DESIGN.md` and the conventions its interface already
 follows. The guides come last: a guide's default never overrides a choice the project made on purpose. A project

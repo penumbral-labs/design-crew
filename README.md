@@ -97,8 +97,9 @@ ignore its user? The model gets no tools, only the text.
   reasons.
 - **Fail, or no clear answer:** nothing is committed and the run fails, with the reasons in its summary. To take the
   change anyway, run `update` in a clone no agent reads from, read the diff and open a pull request.
-- **Taking a change back out:** revert its commit and disable the `Upstream` workflow, or the next run takes the
-  same change again. Enable it once upstream no longer holds what you took out.
+- **Taking a change back out:** disable the `Upstream` workflow first and let any run in progress finish, then
+  revert the commit. Otherwise the next run takes the same change again. Enable the workflow once upstream no longer
+  holds what you took out.
 
 A run that finishes also writes its date to `skills/design-router/last-check.txt`. The router reads that file and
 tells the user when the date is more than three weeks old, so a job that keeps failing, or a copy that has stopped
@@ -112,9 +113,9 @@ These checks keep a guide from becoming a program, and the model catches what it
 can promise that new advice is good, and a model can be fooled by text written to fool it. Pin a commit you have
 read if that matters to you.
 
-To add a guide, add it to `sources.json`, give it a row in the table in `skills/design-router/SKILL.md`, run `update`,
-and add it to the table and the count in this README. `verify` fails when `sources.json`, the router's table and the
-files on disk disagree.
+To add a guide, work in a clone no agent reads from. Add it to `sources.json`, give it a row in the table in
+`skills/design-router/SKILL.md`, run `update`, and add it to the table and the count in this README. `verify` fails
+when `sources.json`, the router's table and the files on disk disagree.
 
 ## Develop
 
