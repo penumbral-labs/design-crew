@@ -1,2 +1,3 @@
 # Bundled guides are compared with upstream byte for byte, so never convert their line endings.
-skills/design-router/vendor/** -text
+# This file sits in the skill folder so the rule travels with a copy of it.
+vendor/** -text

@@ -6,7 +6,7 @@
       "branch": "main",
       "license": "LICENSE",
       "ignore": [
-        "agents/*.yaml"
+        "agents/openai.yaml"
       ],
       "guides": {
         "better-interface": "skills/better-interface",

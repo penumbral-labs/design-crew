@@ -7,5 +7,8 @@ reviews:
   auto_review:
     auto_pause_after_reviewed_commits: 0
   # The bundled guides are other people's text, copied unchanged. CI checks them against upstream.
+  # sources.json, which says where they come from, stays in review.
   path_filters:
-    - "!skills/design-router/vendor/**"
+    - "!skills/design-router/vendor/**/*.md"
+    - "!skills/design-router/vendor/**/*.txt"
+    - "!skills/design-router/vendor/*/LICENSE"

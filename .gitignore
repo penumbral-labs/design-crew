@@ -1,2 +1,5 @@
 __pycache__/
 .DS_Store
+# Left behind only by an update that was killed; the next update clears them.
+.vendor-next/
+.vendor-previous/

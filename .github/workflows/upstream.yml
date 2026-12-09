@@ -1,8 +1,9 @@
-name: Upstream update
+name: Upstream
 
-# Once a week, copy what each upstream repository holds now. When a bundled guide changed, push the copy to the
-# upstream-update branch and open an issue that links to it. The organization does not let Actions open pull
-# requests, so a person opens that one, and nothing reaches main until they merge it.
+# Weekly: copy what each upstream holds now, have a model review any change, and commit what it passes to
+# the default branch. A change it does not pass is not committed, and the run fails with the reasons in its
+# summary. Every run that finishes records its date in the skill folder, which is how the skill can tell
+# that its guides are still being checked.
 
 on:
   schedule:
@@ -11,72 +12,83 @@ on:
 
 permissions:
   contents: write
-  issues: write
 
 concurrency:
-  group: upstream-update
+  group: upstream
   cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SKILL: skills/design-router
 
 jobs:
   update:
     name: Update bundled guides
     runs-on: ubuntu-latest
     steps:
+      # Before anything is checked out: this job can write, so it runs no other branch's code.
+      - name: Run only on the default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          default_branch=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
+          [[ "$GITHUB_REF" == "refs/heads/$default_branch" ]]
+          echo "DEFAULT_BRANCH=$default_branch" >> "$GITHUB_ENV"
+
+      # Keeps the token it checks out with: the last step pushes to the default branch.
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Copy what upstream holds now
-        id: sync
         run: |
-          if ! python3 tools/sync.py update --report "$RUNNER_TEMP/report.md"; then
-            echo "refused=true" >> "$GITHUB_OUTPUT"
+          status=0
+          # What sync.py prints can hold a file name an upstream chose, so the runner reads no commands from it.
+          quiet=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+          echo "::stop-commands::$quiet"
+          python3 tools/sync.py update --report "$RUNNER_TEMP/notes.md" || status=$?
+          echo "::$quiet::"
+          if [[ -f "$RUNNER_TEMP/notes.md" ]]; then
+            cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ -f "$RUNNER_TEMP/report.md" ]; then
-            cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" != 0 ]]; then
+            echo "::error::A source was refused or could not be read, so nothing was committed."
+            exit 1
           fi
+          git add --all "$SKILL/vendor"
 
-      - name: Push the update and open an issue
+      - name: Have a model review any change, then commit
         env:
-          GH_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          REVIEW_MODEL: ${{ vars.REVIEW_MODEL }}
         run: |
-          git add --all skills/design-router/vendor
-          if git diff --cached --quiet; then
-            echo "The bundled guides match upstream."
-            exit 0
+          subject="chore: record the weekly upstream check"
+          if ! git diff --cached --quiet; then
+            subject="chore(vendor): update bundled guides"
+            # Each changed line goes with the 25 lines around it, so the model reads it in its section.
+            git diff --cached --unified=25 > "$RUNNER_TEMP/change.diff"
+            status=0
+            python3 tools/review.py "$RUNNER_TEMP/change.diff" "$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/verdict.txt" ||
+              status=$?
+            # Every line of the verdict starts with a word or a dash, so none of them can end this block.
+            { echo; echo '```text'; cat "$RUNNER_TEMP/verdict.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$status" != 0 ]]; then
+              echo "::error::The change was not passed, so nothing was committed. This run's summary says why."
+              exit 1
+            fi
           fi
-          if git fetch --quiet origin upstream-update 2>/dev/null &&
-            git diff --cached --quiet FETCH_HEAD -- skills/design-router/vendor; then
-            echo "The upstream-update branch already holds this update."
-            exit 0
-          fi
-          title="Bundled guides changed upstream"
-          {
-            echo "The upstream repositories changed files that this repository bundles. The \`upstream-update\` branch holds their change, copied as it is."
-            echo
-            echo "Open the pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...upstream-update?expand=1"
-            echo
-            head -c 8000 "$RUNNER_TEMP/report.md"
-            echo
-            echo "The full notes are in the summary of $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          } > "$RUNNER_TEMP/body.md"
-          number=$(gh issue list --state open --json number,title \
-            --jq "[.[] | select(.title == \"$title\")][0].number // empty")
-          if [ -z "$number" ]; then
-            url=$(gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md")
-            number="${url##*/}"
-          else
-            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
-            gh issue comment "$number" --body "Upstream changed again. The branch and the notes above are updated."
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch --quiet --force-create upstream-update
-          # A pull request opened from this one commit starts with this message, so merging it closes the issue.
-          git commit --quiet --message "chore(vendor): update bundled guides" --message "Closes #$number"
-          git push --quiet --force origin upstream-update
 
-      - name: Fail when a source was refused
-        if: steps.sync.outputs.refused == 'true'
-        run: |
-          echo "::error::A source was refused and left as it was. The run summary says why."
-          exit 1
+          # A push made with this job's token starts no other workflow, so this is the check CI would have run.
+          python3 tools/sync.py verify --upstream
+          date -u +%F > "$SKILL/last-check.txt"
+          git add "$SKILL/last-check.txt"
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          # Nothing a model or an upstream wrote goes into the message: GitHub acts on what a commit here says.
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "$subject" -m "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
