@@ -42,7 +42,11 @@ A cloud agent starts from a clone of the project and never sees your home direct
 The folder carries its own license and a `.gitattributes` that keeps git from converting the guides' line endings.
 That copy does not update itself. Delete its `last-check.txt`, or the router will keep saying so.
 
-The repository root is also an [Agent Plugin](https://agent-plugins.org): a `plugin.json` next to `skills/`.
+The repository is also a plugin, for agents that install those: the root is an
+[Agent Plugin](https://agent-plugins.org), with a `plugin.json` next to `skills/`, and
+`.cursor-plugin/marketplace.json` lists it for Grok Build. In Grok Build, open Customize, import this repository
+from GitHub and install `design-crew` for your user. Whether a plugin installed that way reaches Grok's cloud agents,
+and whether it follows `main` without a refresh, is not yet confirmed.
 
 ## What it bundles
 
