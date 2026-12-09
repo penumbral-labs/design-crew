@@ -67,7 +67,8 @@ to read those references.
 
 ## How updates work
 
-`tools/sync.py` does the copying. It needs Python 3.9 or later and git, on macOS or Linux.
+`tools/sync.py` does the copying. It needs Python 3.9 or later and git, on macOS or Linux. Run `update` in a clone
+no agent reads from, never in the installed one: it replaces the guides on disk before anyone has read them.
 
 ```sh
 python3 tools/sync.py update             # copy what each upstream branch holds now
