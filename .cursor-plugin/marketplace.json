@@ -1,0 +1,19 @@
+{
+  "name": "design-crew",
+  "owner": {
+    "name": "penumbral-labs"
+  },
+  "metadata": {
+    "description": "One skill, design-router, that routes interface work to bundled design guides. Plain Markdown."
+  },
+  "plugins": [
+    {
+      "name": "design-crew",
+      "source": "./",
+      "description": "Reads a project's DESIGN.md and routes interface work to bundled design guides.",
+      "repository": "https://github.com/penumbral-labs/design-crew",
+      "license": "MIT AND Apache-2.0",
+      "skills": "./skills"
+    }
+  ]
+}
