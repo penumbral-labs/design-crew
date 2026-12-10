@@ -41,9 +41,20 @@ jobs:
       # The rules on the default branch require a pull request, and this job's own token cannot be excepted from
       # them. A GitHub App on the rules' bypass list can, so the push is made as that App once it is set up. Until
       # then the job's token is used, which works only while the branch has no such rule.
+      # Both settings, or neither: with only one set, the job's token is used instead of failing here.
+      - name: See whether the App is set up
+        id: app-setup
+        env:
+          CLIENT_ID: ${{ vars.PUSH_APP_CLIENT_ID }}
+          PRIVATE_KEY: ${{ secrets.PUSH_APP_PRIVATE_KEY }}
+        run: |
+          if [[ -n "$CLIENT_ID" && -n "$PRIVATE_KEY" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Get a token that may push to the default branch
         id: app
-        if: vars.PUSH_APP_CLIENT_ID != ''
+        if: steps.app-setup.outputs.ready == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PUSH_APP_CLIENT_ID }}
