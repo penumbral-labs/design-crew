@@ -39,8 +39,8 @@
         "gestures": "skills/gestures",
         "learn-taste": "skills/learn-taste"
       },
-      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
-      "sha256": "3b5b017effef762004eaca414b3a44609234f0a63d061f2c22d0dd4b7d22833d"
+      "commit": "5feb47473c2b4f0b160c7d82f5361e0669e6864f",
+      "sha256": "572abd367281d3c8d127d2bb791470bbd702223939cb78fd92c6c444e8f1edf0"
     },
     {
       "id": "ibelick",
